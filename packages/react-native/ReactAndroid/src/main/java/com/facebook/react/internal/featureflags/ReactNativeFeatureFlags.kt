@@ -4,7 +4,7 @@
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
  *
- * @generated SignedSource<<18ec9ac41f96a7fcf12979b4b08fc506>>
+ * @generated SignedSource<<94c94d69bed22631c9692397f5dd79b9>>
  */
 
 /**
@@ -197,6 +197,12 @@ public object ReactNativeFeatureFlags {
    */
   @JvmStatic
   public fun enableIOSCompressedTextFrameAdjustment(): Boolean = accessor.enableIOSCompressedTextFrameAdjustment()
+
+  /**
+   * Lays out iOS Text off the main thread when its paragraph state changes, so that its next draw reuses that layout instead of laying the text out again on the main thread.
+   */
+  @JvmStatic
+  public fun enableIOSPreparedTextLayout(): Boolean = accessor.enableIOSPreparedTextLayout()
 
   /**
    * Applies base offset for each line of text separately on iOS.

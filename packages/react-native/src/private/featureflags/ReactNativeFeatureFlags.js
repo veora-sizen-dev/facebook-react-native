@@ -4,7 +4,7 @@
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
  *
- * @generated SignedSource<<a84057ab2febb4abbc55ef9a3b56446f>>
+ * @generated SignedSource<<5551821ba3acb8121cfe556c0d523e5c>>
  * @flow strict
  * @noformat
  */
@@ -78,6 +78,7 @@ export type ReactNativeFeatureFlags = Readonly<{
   enableFlushSync: Getter<boolean>,
   enableFollowUpMountItemDispatchAndroid: Getter<boolean>,
   enableIOSCompressedTextFrameAdjustment: Getter<boolean>,
+  enableIOSPreparedTextLayout: Getter<boolean>,
   enableIOSTextBaselineOffsetPerLine: Getter<boolean>,
   enableIOSViewClipToPaddingBox: Getter<boolean>,
   enableImagePrefetchingAndroid: Getter<boolean>,
@@ -345,6 +346,10 @@ export const enableFollowUpMountItemDispatchAndroid: Getter<boolean> = createNat
  * Adjusts iOS Text drawing frames for compressed explicit line heights.
  */
 export const enableIOSCompressedTextFrameAdjustment: Getter<boolean> = createNativeFlagGetter('enableIOSCompressedTextFrameAdjustment', false);
+/**
+ * Lays out iOS Text off the main thread when its paragraph state changes, so that its next draw reuses that layout instead of laying the text out again on the main thread.
+ */
+export const enableIOSPreparedTextLayout: Getter<boolean> = createNativeFlagGetter('enableIOSPreparedTextLayout', false);
 /**
  * Applies base offset for each line of text separately on iOS.
  */
