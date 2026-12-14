@@ -9,8 +9,62 @@
 
 #include <react/debug/react_native_assert.h>
 #include <react/utils/Base64.h>
+#if defined(__APPLE__)
+#include <atomic>
+#endif
 
 namespace facebook::react {
+
+#if defined(__APPLE__)
+namespace {
+
+http::Headers readAppleHeaders(jsi::Runtime& rt, const jsi::Object& headers) {
+  http::Headers result;
+  auto names = headers.getPropertyNames(rt);
+  const auto count = names.size(rt);
+  result.reserve(count);
+  for (size_t index = 0; index < count; ++index) {
+    auto name = names.getValueAtIndex(rt, index).asString(rt);
+    result.emplace_back(
+        name.utf8(rt), headers.getProperty(rt, name).asString(rt).utf8(rt));
+  }
+  return result;
+}
+
+http::Body readAppleBody(
+    jsi::Runtime& rt,
+    const jsi::Object& data,
+    const std::shared_ptr<CallInvoker>& jsInvoker) {
+  auto readString = [&](const jsi::Object& object, const char* key) {
+    return bridging::fromJs<std::optional<std::string>>(
+        rt, object.getProperty(rt, key), jsInvoker);
+  };
+  http::Body body{
+      .string = readString(data, "string"),
+      .blob = readString(data, "blob"),
+      .base64 = readString(data, "base64"),
+  };
+  auto formData = data.getProperty(rt, "formData");
+  if (!formData.isUndefined()) {
+    auto fields = formData.asObject(rt).asArray(rt);
+    const auto count = fields.size(rt);
+    body.formData.emplace().reserve(count);
+    for (size_t index = 0; index < count; ++index) {
+      auto field = fields.getValueAtIndex(rt, index).asObject(rt);
+      body.formData->push_back({
+          .fieldName = field.getProperty(rt, "fieldName").asString(rt).utf8(rt),
+          .headers =
+              readAppleHeaders(rt, field.getPropertyAsObject(rt, "headers")),
+          .string = readString(field, "string"),
+          .uri = readString(field, "uri"),
+      });
+    }
+  }
+  return body;
+}
+
+} // namespace
+#endif
 
 // The requests abstraction is here to deal with a family of race conditions
 // which can happen due to the async nature of this code:
@@ -114,6 +168,42 @@ NetworkingModule::NetworkingModule(
     : NativeNetworkingAndroidCxxSpec(jsInvoker),
       responseHandler_(std::move(responseHandler)) {
   httpClient_ = httpClientFactory();
+#if defined(__APPLE__)
+  // Apple hosts can also load Android-resolved bundles.
+  static const auto sendAndroidRequest = methodMap_.at("sendRequest").invoker;
+  methodMap_.at("sendRequest").invoker = [](jsi::Runtime& rt,
+                                            TurboModule& module,
+                                            const jsi::Value* args,
+                                            size_t count) -> jsi::Value {
+    if (count != 2) {
+      return sendAndroidRequest(rt, module, args, count);
+    }
+
+    auto& networking = static_cast<NetworkingModule&>(module);
+    auto query = args[0].asObject(rt);
+    auto callback = args[1].asObject(rt).asFunction(rt);
+    static std::atomic<uint32_t> nextRequestId{1};
+    const auto requestId =
+        nextRequestId.fetch_add(1, std::memory_order_relaxed);
+    networking.sendRequest(
+        rt,
+        query.getProperty(rt, "method").asString(rt).utf8(rt),
+        query.getProperty(rt, "url").asString(rt).utf8(rt),
+        requestId,
+        readAppleHeaders(rt, query.getPropertyAsObject(rt, "headers")),
+        readAppleBody(
+            rt, query.getPropertyAsObject(rt, "data"), networking.jsInvoker_),
+        query.getProperty(rt, "responseType").asString(rt).utf8(rt),
+        query.getProperty(rt, "incrementalUpdates").getBool(),
+        bridging::fromJs<uint32_t>(
+            rt, query.getProperty(rt, "timeout"), networking.jsInvoker_),
+        query.getProperty(rt, "withCredentials").getBool());
+    // Network events are queued on the JS invoker, so the callback sees the ID
+    // first.
+    callback.call(rt, static_cast<double>(requestId));
+    return jsi::Value::undefined();
+  };
+#endif
 }
 
 NetworkingModule::~NetworkingModule() {

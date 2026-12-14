@@ -32,17 +32,23 @@ class FakeHttpClient : public IHttpClient {
       http::NetworkCallbacks&& callbacks,
       const std::string& /*method*/,
       const std::string& /*url*/,
-      const http::Headers& /*headers*/,
-      const http::Body& /*body*/,
+      const http::Headers& headers,
+      const http::Body& body,
       uint32_t /*timeout*/,
       std::optional<std::string> /*loggingId*/) override {
-    auto body = folly::IOBuf::copyBuffer(body_.substr(0, body_.size() / 2));
-    body->appendToChain(
+    requestHeaders = headers;
+    requestBody = body;
+    auto responseBody =
+        folly::IOBuf::copyBuffer(body_.substr(0, body_.size() / 2));
+    responseBody->appendToChain(
         folly::IOBuf::copyBuffer(body_.substr(body_.size() / 2)));
-    callbacks.onBody(std::move(body));
+    callbacks.onBody(std::move(responseBody));
     callbacks.onResponseComplete("", false);
     return nullptr;
   }
+
+  http::Headers requestHeaders;
+  http::Body requestBody;
 
  private:
   std::string body_;
@@ -158,6 +164,8 @@ TEST_F(NetworkingModuleTests, responseHandlerTest) {
       jsInvoker_,
       []() { return std::make_unique<FakeHttpClient>(); },
       std::make_shared<FakeResponseHandler>());
+  rt_->global().setProperty(
+      *rt_, "networking", jsi::Object::createFromHostObject(*rt_, module));
   rt_->evaluateJavaScript(
       std::make_shared<jsi::StringBuffer>(R"(
         var data = {};
@@ -166,13 +174,10 @@ TEST_F(NetworkingModuleTests, responseHandlerTest) {
             if (name === 'didReceiveNetworkData') { data[payload[0]] = payload[1]; }
           },
         };
+        networking.sendRequest('GET', 'https://example.com', 1, [], {}, 'blob', false, 0, false);
+        networking.sendRequest('GET', 'https://example.com', 2, [], {}, 'text', false, 0, false);
       )"),
       "responseHandlerTest.js");
-
-  module->sendRequest(
-      *rt_, "GET", "https://example.com", 1, {}, {}, "blob", false, 0, false);
-  module->sendRequest(
-      *rt_, "GET", "https://example.com", 2, {}, {}, "text", false, 0, false);
   std::static_pointer_cast<TestCallInvoker>(jsInvoker_)->flushQueue();
 
   auto data = rt_->global().getPropertyAsObject(*rt_, "data");
@@ -188,6 +193,61 @@ TEST_F(NetworkingModuleTests, responseHandlerTest) {
   ASSERT_TRUE(text.isString());
   EXPECT_EQ(text.asString(*rt_).utf8(*rt_), "body bytes");
 }
+
+#if defined(__APPLE__)
+TEST_F(NetworkingModuleTests, appleRequestDeliversBodyForReturnedRequestId) {
+  FakeHttpClient* client = nullptr;
+  auto module = std::make_shared<NetworkingModule>(jsInvoker_, [&client]() {
+    auto httpClient = std::make_unique<FakeHttpClient>();
+    client = httpClient.get();
+    return httpClient;
+  });
+  rt_->global().setProperty(
+      *rt_, "networking", jsi::Object::createFromHostObject(*rt_, module));
+  rt_->evaluateJavaScript(
+      std::make_shared<jsi::StringBuffer>(R"(
+        var requestId, response;
+        globalThis.__rctDeviceEventEmitter = {
+          emit(name, payload) {
+            if (name === 'didReceiveNetworkData') {
+              response = payload[0] === requestId ? payload[1] : null;
+            }
+          },
+        };
+        networking.sendRequest({
+          method: 'POST',
+          url: 'https://example.com',
+          headers: {'Accept': 'text/plain'},
+          data: {formData: [{
+            fieldName: 'field',
+            headers: {'content-disposition': 'form-data; name="field"'},
+            string: 'value',
+          }]},
+          responseType: 'text',
+          incrementalUpdates: false,
+          timeout: 0,
+          withCredentials: false,
+        }, id => { requestId = id; });
+      )"),
+      "appleNetworkingRequest.js");
+
+  EXPECT_TRUE(rt_->global().getProperty(*rt_, "requestId").isNumber());
+  const http::Headers expectedHeaders{{"Accept", "text/plain"}};
+  EXPECT_EQ(client->requestHeaders, expectedHeaders);
+  ASSERT_TRUE(client->requestBody.formData.has_value());
+  ASSERT_EQ(client->requestBody.formData->size(), 1);
+  verifyFormData(
+      client->requestBody.formData->front(),
+      "field",
+      "value",
+      {"content-disposition", "form-data; name=\"field\""});
+
+  std::static_pointer_cast<TestCallInvoker>(jsInvoker_)->flushQueue();
+  auto response = rt_->global().getProperty(*rt_, "response");
+  ASSERT_TRUE(response.isString());
+  EXPECT_EQ(response.asString(*rt_).utf8(*rt_), "body bytes");
+}
+#endif
 
 TEST_F(NetworkingModuleTests, responseHandlerPreservesBinaryChainBytes) {
   auto handler = std::make_shared<RecordingResponseHandler>();
