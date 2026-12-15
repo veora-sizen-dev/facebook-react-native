@@ -4,7 +4,7 @@
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
  *
- * @generated SignedSource<<14a710c2bffe47a9b6f7243ed2c9d880>>
+ * @generated SignedSource<<e11259a6409c39487b38f4b59a7b8511>>
  */
 
 /**
@@ -306,6 +306,15 @@ class ReactNativeFeatureFlagsDynamicProvider : public ReactNativeFeatureFlagsDef
     }
 
     return ReactNativeFeatureFlagsDefaults::enableIOSTextBaselineOffsetPerLine();
+  }
+
+  bool enableIOSTextStorageWithoutNotifications() override {
+    auto value = values_["enableIOSTextStorageWithoutNotifications"];
+    if (!value.isNull()) {
+      return value.getBool();
+    }
+
+    return ReactNativeFeatureFlagsDefaults::enableIOSTextStorageWithoutNotifications();
   }
 
   bool enableIOSViewClipToPaddingBox() override {

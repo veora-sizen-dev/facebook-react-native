@@ -4,7 +4,7 @@
  * This source code is licensed under the MIT license found in the
  * LICENSE file in the root directory of this source tree.
  *
- * @generated SignedSource<<a84057ab2febb4abbc55ef9a3b56446f>>
+ * @generated SignedSource<<958c1d27fde3f66433c01eb8e7614803>>
  * @flow strict
  * @noformat
  */
@@ -79,6 +79,7 @@ export type ReactNativeFeatureFlags = Readonly<{
   enableFollowUpMountItemDispatchAndroid: Getter<boolean>,
   enableIOSCompressedTextFrameAdjustment: Getter<boolean>,
   enableIOSTextBaselineOffsetPerLine: Getter<boolean>,
+  enableIOSTextStorageWithoutNotifications: Getter<boolean>,
   enableIOSViewClipToPaddingBox: Getter<boolean>,
   enableImagePrefetchingAndroid: Getter<boolean>,
   enableImagePrepareForDisplayIOS: Getter<boolean>,
@@ -349,6 +350,10 @@ export const enableIOSCompressedTextFrameAdjustment: Getter<boolean> = createNat
  * Applies base offset for each line of text separately on iOS.
  */
 export const enableIOSTextBaselineOffsetPerLine: Getter<boolean> = createNativeFlagGetter('enableIOSTextBaselineOffsetPerLine', false);
+/**
+ * Lays text out on iOS with a text storage that posts no text storage notifications, so that measuring text on the JavaScript thread does not wait for an observer on the main queue.
+ */
+export const enableIOSTextStorageWithoutNotifications: Getter<boolean> = createNativeFlagGetter('enableIOSTextStorageWithoutNotifications', true);
 /**
  * iOS Views will clip to their padding box vs border box
  */
