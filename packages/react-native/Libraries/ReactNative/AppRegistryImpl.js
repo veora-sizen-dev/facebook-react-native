@@ -8,6 +8,7 @@
  * @format
  */
 
+import type {RenderRootOptions} from '../Renderer/shims/ReactNativeTypes';
 import type {RootTag} from '../Types/RootTagTypes';
 import type {
   AppConfig,
@@ -77,6 +78,7 @@ export function registerConfig(config: Array<AppConfig>): void {
         appConfig.appKey,
         appConfig.component,
         appConfig.section,
+        appConfig.renderRootOptions,
       );
     }
   });
@@ -85,7 +87,8 @@ export function registerConfig(config: Array<AppConfig>): void {
 /**
  * Registers a root component for the given app key. Once registered, the
  * native system can run the app by calling `runApplication` with the same
- * key.
+ * key. `renderRootOptions` customizes the Fabric root when it is created;
+ * omitted options keep their defaults.
  *
  * See https://reactnative.dev/docs/appregistry#registercomponent
  */
@@ -93,6 +96,7 @@ export function registerComponent(
   appKey: string,
   componentProvider: ComponentProvider,
   section?: boolean,
+  renderRootOptions?: Readonly<RenderRootOptions>,
 ): string {
   runnables[appKey] = (appParameters, displayMode) => {
     const renderApplication = require('./renderApplication').default;
@@ -111,6 +115,7 @@ export function registerComponent(
       isLogBox: appKey === 'LogBox',
       debugName: appKey,
       displayMode,
+      renderRootOptions,
     });
   };
   if (section === true) {
@@ -128,13 +133,15 @@ export function registerRunnable(appKey: string, run: Runnable): string {
 }
 
 /**
- * Registers a component as a navigable section.
+ * Registers a component as a navigable section. `renderRootOptions` customizes
+ * the Fabric root when it is created; omitted options keep their defaults.
  */
 export function registerSection(
   appKey: string,
   component: ComponentProvider,
+  renderRootOptions?: Readonly<RenderRootOptions>,
 ): void {
-  registerComponent(appKey, component, true);
+  registerComponent(appKey, component, true, renderRootOptions);
 }
 
 /**

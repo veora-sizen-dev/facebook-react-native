@@ -8,6 +8,7 @@
  * @format
  */
 
+import type {RenderRootOptions} from '../Renderer/shims/ReactNativeTypes';
 import type {RootTag} from './RootTag';
 
 import {
@@ -21,9 +22,11 @@ import * as React from 'react';
 export function renderElement({
   element,
   rootTag,
+  renderRootOptions,
 }: {
   element: React.MixedElement,
   rootTag: RootTag,
+  renderRootOptions?: Readonly<RenderRootOptions>,
 }): void {
   ReactFabric.render(
     element,
@@ -31,9 +34,11 @@ export function renderElement({
     /* callback */ null,
     /* useConcurrentRoot */ true,
     {
-      onCaughtError,
-      onUncaughtError,
-      onRecoverableError,
+      ...renderRootOptions,
+      onCaughtError: renderRootOptions?.onCaughtError ?? onCaughtError,
+      onUncaughtError: renderRootOptions?.onUncaughtError ?? onUncaughtError,
+      onRecoverableError:
+        renderRootOptions?.onRecoverableError ?? onRecoverableError,
     },
   );
 }
