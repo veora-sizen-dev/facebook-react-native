@@ -2507,6 +2507,9 @@ class facebook::react::TextAttributes : public facebook::react::DebugStringConve
 }
 
 class facebook::react::TextInputEventEmitter : public facebook::react::ViewEventEmitter {
+  protected static facebook::jsi::Value textInputMetricsPayload(facebook::jsi::Runtime& runtime, const facebook::react::TextInputEventEmitter::Metrics& textInputMetrics, bool includeSelectionState);
+  protected void dispatchTextInputContentSizeChangeEvent(const std::string& name, const facebook::react::TextInputEventEmitter::Metrics& textInputMetrics) const;
+  protected void dispatchTextInputEvent(const std::string& name, const facebook::react::TextInputEventEmitter::Metrics& textInputMetrics, bool includeSelectionState = false) const;
   public void onBlur(const facebook::react::TextInputEventEmitter::Metrics& textInputMetrics) const;
   public void onChange(const facebook::react::TextInputEventEmitter::Metrics& textInputMetrics) const;
   public void onContentSizeChange(const facebook::react::TextInputEventEmitter::Metrics& textInputMetrics) const;
@@ -3401,6 +3404,7 @@ enum facebook::react::Cursor : uint8_t {
   SWResize,
   Text,
   Url,
+  VerticalText,
   WResize,
   Wait,
   ZoomIn,
@@ -4081,6 +4085,7 @@ struct facebook::react::BaseTouch {
   public facebook::react::Point screenPoint;
   public facebook::react::Tag target;
   public int identifier;
+  public void setPlatformPayloadOnObject(facebook::jsi::Object&, facebook::jsi::Runtime&) const;
 }
 
 struct facebook::react::BaseTouch::Comparator {
