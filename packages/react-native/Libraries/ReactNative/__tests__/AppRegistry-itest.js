@@ -284,7 +284,7 @@ it('reports that the legacy unmount API is unsupported in Fabric', () => {
   }
 });
 
-it('reports a caught render error as nonfatal by default', () => {
+it('reports a caught render error as nonfatal when the handler is undefined', () => {
   const error = new Error('caught render error');
   component BrokenChild() {
     throw error;
@@ -298,7 +298,9 @@ it('reports a caught render error as nonfatal by default', () => {
   }
 
   const appKey = 'AppWithErrorBoundary';
-  AppRegistry.registerComponent(appKey, () => App);
+  AppRegistry.registerComponent(appKey, () => App, undefined, {
+    onCaughtError: undefined,
+  });
   const root = Fantom.createRoot();
   try {
     const errors = captureConsoleErrors(() => {
@@ -326,3 +328,54 @@ it('reports a caught render error as nonfatal by default', () => {
     root.destroy();
   }
 });
+
+for (const registrationMethod of [
+  'registerComponent',
+  'registerConfig',
+  'registerSection',
+]) {
+  it(`uses the Fabric root error handler supplied to ${registrationMethod}`, () => {
+    const error = new Error('uncaught render error');
+    const onUncaughtError = jest.fn();
+    component BrokenApp() {
+      throw error;
+    }
+
+    const appKey = `AppWithRootOptions-${registrationMethod}`;
+    const componentProvider = () => BrokenApp;
+    const renderRootOptions = {onUncaughtError};
+    if (registrationMethod === 'registerComponent') {
+      AppRegistry.registerComponent(
+        appKey,
+        componentProvider,
+        undefined,
+        renderRootOptions,
+      );
+    } else if (registrationMethod === 'registerSection') {
+      AppRegistry.registerSection(appKey, componentProvider, renderRootOptions);
+      expect(AppRegistry.getSectionKeys()).toContain(appKey);
+    } else {
+      AppRegistry.registerConfig([
+        {appKey, component: componentProvider, renderRootOptions},
+      ]);
+    }
+
+    const root = Fantom.createRoot();
+    try {
+      const reports = Fantom.captureNativeErrors(() => {
+        Fantom.runTask(() => {
+          AppRegistry.runApplication(appKey, {
+            initialProps: {},
+            rootTag: root.getRootTag(),
+          });
+        });
+      });
+
+      expect(onUncaughtError).toHaveBeenCalledTimes(1);
+      expect(onUncaughtError.mock.calls[0][0]).toBe(error);
+      expect(reports).toEqual([]);
+    } finally {
+      root.destroy();
+    }
+  });
+}

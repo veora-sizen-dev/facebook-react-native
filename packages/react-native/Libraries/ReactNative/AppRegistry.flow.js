@@ -8,6 +8,7 @@
  * @format
  */
 
+import type {RenderRootOptions} from '../Renderer/shims/ReactNativeTypes';
 import type {ViewStyleProp} from '../StyleSheet/StyleSheet';
 import type {RootTag} from '../Types/RootTagTypes';
 import type {DisplayModeType} from './DisplayMode';
@@ -29,6 +30,7 @@ export type AppConfig = {
   component?: ComponentProvider,
   run?: Runnable,
   section?: boolean,
+  renderRootOptions?: Readonly<RenderRootOptions>,
   ...
 };
 export type AppParameters = {

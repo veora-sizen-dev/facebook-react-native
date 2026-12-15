@@ -8,6 +8,7 @@
  * @format
  */
 
+import type {RenderRootOptions} from '../Renderer/shims/ReactNativeTypes';
 import type {ViewStyleProp} from '../StyleSheet/StyleSheet';
 import type {RootTag} from './RootTag';
 
@@ -34,6 +35,7 @@ export type RenderApplicationOptions<Props extends {...}> = {
   debugName?: string,
   displayMode?: ?DisplayModeType,
   useOffscreen?: boolean,
+  renderRootOptions?: Readonly<RenderRootOptions>,
 };
 
 export default function renderApplication<Props extends {...}>({
@@ -46,6 +48,7 @@ export default function renderApplication<Props extends {...}>({
   debugName,
   displayMode,
   useOffscreen,
+  renderRootOptions,
 }: RenderApplicationOptions<Props>) {
   invariant(rootTag, 'Expect to have a valid rootTag, instead got %s', rootTag);
 
@@ -88,5 +91,6 @@ export default function renderApplication<Props extends {...}>({
   Renderer.renderElement({
     element: renderable,
     rootTag: createRootTag(rootTag),
+    renderRootOptions,
   });
 }
