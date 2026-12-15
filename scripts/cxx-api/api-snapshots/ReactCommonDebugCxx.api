@@ -373,6 +373,7 @@ class facebook::react::BaseViewProps : public facebook::react::YogaStylableProps
   public Float shadowRadius;
   public bool collapsable;
   public bool collapsableChildren;
+  public bool focusable;
   public bool getClipsContentToBounds() const;
   public bool onLayout;
   public bool onSafeAreaInsetsChange;
@@ -1424,6 +1425,7 @@ enum facebook::react::Cursor : uint8_t {
   SWResize,
   Text,
   Url,
+  VerticalText,
   WResize,
   Wait,
   ZoomIn,
@@ -1707,6 +1709,7 @@ struct facebook::react::BaseTouch {
   public facebook::react::Point screenPoint;
   public facebook::react::Tag target;
   public int identifier;
+  public void setPlatformPayloadOnObject(facebook::jsi::Object&, facebook::jsi::Runtime&) const;
 }
 
 struct facebook::react::BaseTouch::Comparator {
